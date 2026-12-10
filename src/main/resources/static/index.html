@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shastra — Student AI</title><link rel="stylesheet" href="/style.css?v=photo2">
+<title>Shastra — Student AI</title><link rel="stylesheet" href="/style.css?v=photo3">
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -47,7 +47,16 @@
     <section id="messages" class="messages"><div class="welcome"><div class="welcome-icon">✦</div><h2>New chat</h2><p>Hi! I'm Shastra. What would you like to explore today?</p></div></section>
     <form id="chatForm" class="composer">
       <input id="photoInput" type="file" accept="image/*" hidden>
-      <button id="attachPhoto" class="attach-photo" type="button" aria-label="Add photo" title="Add photo">＋</button>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+      <input id="browseImageInput" type="file" accept="image/*" hidden>
+      <div class="attach-wrap">
+        <button id="attachPhoto" class="attach-photo" type="button" aria-label="Add photo" title="Add photo" aria-expanded="false">＋</button>
+        <div id="attachMenu" class="attach-menu" hidden>
+          <button type="button" data-photo-source="gallery">▧ Choose from gallery</button>
+          <button type="button" data-photo-source="camera">◎ Take a photo</button>
+          <button type="button" data-photo-source="files">▤ Browse files</button>
+        </div>
+      </div>
       <div class="composer-main">
         <div id="photoPreview" class="photo-preview" hidden><img id="photoPreviewImage" alt="Selected photo preview"><span id="photoFileName"></span><button id="removePhoto" type="button" aria-label="Remove photo">×</button></div>
         <textarea id="message" rows="2" placeholder="Ask Shastra anything..."></textarea>
@@ -57,5 +66,5 @@
     <p class="tiny safety">Health answers are general information, not a diagnosis or a substitute for a qualified professional.</p>
   </main>
 </div>
-<script src="/app.js?v=photo1"></script>
+<script src="/app.js?v=photo3"></script>
 </body></html>
