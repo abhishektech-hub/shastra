@@ -1,6 +1,22 @@
 const messages = document.getElementById('messages');
 const chatHistory = document.getElementById('chatHistory');
 const CHAT_LIST_KEY = 'shastraChatList';
+const THEME_KEY = 'shastraTheme';
+const themeToggle = document.getElementById('themeToggle');
+
+function applyTheme(theme) {
+  const selected = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = selected;
+  themeToggle.textContent = selected === 'dark' ? '☀️ Light' : '🌙 Dark';
+  themeToggle.setAttribute('aria-label', selected === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+}
+
+applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+themeToggle.addEventListener('click', () => {
+  const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem(THEME_KEY, nextTheme);
+  applyTheme(nextTheme);
+});
 let lastQuestion = '', lastAnswer = '', branchId = 'main';
 let conversationId = '';
 
@@ -136,6 +152,14 @@ document.getElementById('chatForm').addEventListener('submit', event => {
   if (text) {
     input.value = '';
     ask(text);
+  }
+});
+
+// Enter sends the message; Shift+Enter inserts a new line.
+document.getElementById('message').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    document.getElementById('chatForm').requestSubmit();
   }
 });
 
