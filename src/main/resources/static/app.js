@@ -276,7 +276,7 @@ document.getElementById('codingPrompt').addEventListener('click', () => {
 document.getElementById('feedbackForm').addEventListener('submit', async event => {
   event.preventDefault();
   const payload = {
-    conversationId,
+    conversationId: conversationId || null,
     rating: document.getElementById('rating').value,
     comment: document.getElementById('comment').value,
     question: lastQuestion,
@@ -288,12 +288,13 @@ document.getElementById('feedbackForm').addEventListener('submit', async event =
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(payload)
     });
-    if (!response.ok) throw new Error('Feedback request failed');
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.error || 'Feedback request failed (' + response.status + ')');
     document.getElementById('feedbackStatus').textContent = data.message || 'Feedback received.';
+    document.getElementById('comment').value = '';
   } catch (error) {
-    document.getElementById('feedbackStatus').textContent =
-      'Could not save feedback. Check the backend and database connection.';
+    document.getElementById('feedbackStatus').textContent = error.message || 'Could not save feedback.';
+    console.error('Feedback request failed:', error);
   }
 });
 
