@@ -10,15 +10,17 @@
     <div class="brand">✦ Shastra</div>
     <p class="muted">Your student companion</p>
     <button id="newChat" class="secondary">＋ New chat</button>
+    <div class="history-heading">Recent chats</div>
+    <nav id="chatHistory" class="chat-history" aria-label="Chat history"></nav>
     <button id="newBranch" class="secondary">↳ New branch chat</button>
     <a class="side-link" href="#coding">⌘ Coding practice</a>
     <a class="side-link" href="#feedback">✎ Feedback</a>
-    <p class="tiny">Chats in this demo stay in this browser tab.</p>
+    <p class="tiny">Your chat list is saved in this browser. Conversations are stored in your database.</p>
   </aside>
   <main>
     <header><div><span class="eyebrow">STUDENT AI ASSISTANT</span><h1>What can I help you with?</h1></div><span class="status">● Demo ready</span></header>
     <div class="chips"><button>Explain a Java concept</button><button>Study plan</button><button>Healthy eating basics</button></div>
-    <section id="messages" class="messages"><div class="bubble bot">Hi! I'm Shastra. Ask me about studying, coding, everyday topics, or general health information.</div></section>
+    <section id="messages" class="messages"><div class="welcome"><div class="welcome-icon">✦</div><h2>New chat</h2><p>Hi! I'm Shastra. What would you like to explore today?</p></div></section>
     <form id="chatForm" class="composer"><textarea id="message" rows="2" placeholder="Ask Shastra anything..." required></textarea><button type="submit">Send ↑</button></form>
     <p class="tiny safety">Health answers are general information, not a diagnosis or a substitute for a qualified professional.</p>
     <section id="coding" class="panel"><h2>⌘ Coding practice</h2><p>Try one: “Explain Java inheritance with an example” or “Give me a beginner array problem.”</p><button id="codingPrompt">Try a Java practice prompt</button></section>
