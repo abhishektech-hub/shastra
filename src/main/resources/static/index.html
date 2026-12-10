@@ -10,17 +10,17 @@
     <div class="brand">✦ Shastra</div>
     <h1 id="authTitle">Welcome back</h1>
     <p id="authSubtitle">Log in to continue to your study companion.</p>
-    <form id="loginForm" class="auth-form">
-      <label>Email<input id="loginEmail" type="email" autocomplete="email" required></label>
-      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+    <form id="loginForm" class="auth-form" autocomplete="on">
+      <label>Email<input id="loginEmail" name="username" type="email" autocomplete="username" required></label>
+      <label>Password<input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
       <label class="remember-option"><input id="rememberMe" type="checkbox" checked><span>Keep me signed in on this device</span></label>
       <button type="submit">Log in</button>
       <p>New to Shastra? <button type="button" id="showSignup" class="auth-switch">Create an account</button></p>
     </form>
-    <form id="signupForm" class="auth-form" hidden>
+    <form id="signupForm" class="auth-form" autocomplete="on" hidden>
       <label>Your name<input id="signupName" type="text" maxlength="80" autocomplete="name" required></label>
-      <label>Email<input id="signupEmail" type="email" autocomplete="email" required></label>
-      <label>Password<input id="signupPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+      <label>Email<input id="signupEmail" name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input id="signupPassword" name="new-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
       <button type="submit">Create account</button>
       <p>Already registered? <button type="button" id="showLogin" class="auth-switch">Log in</button></p>
     </form>
