@@ -173,3 +173,21 @@ aside .account-box{order:12}
 @media(min-width:681px){
  aside #feedback{margin-bottom:12px}
 }
+
+
+/* Recent chats directly under New Chat, with room for at least five topics */
+aside .history-heading{margin:16px 4px 8px}
+aside .chat-history{flex:0 0 auto;min-height:230px;max-height:280px;overflow-y:auto;gap:5px}
+aside .history-item{min-height:38px;padding:9px 10px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+aside #coding{margin-top:14px}
+@media(max-width:680px){
+  aside .chat-history{min-height:210px;max-height:240px;overflow-y:auto}
+}
+/* Password toggle uses an eye-shaped white icon, not a round/circular button */
+.auth-form .password-toggle{
+  width:38px;height:30px;right:9px;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;color:#fff!important;
+  padding:0!important;display:grid;place-items:center;font-size:0!important;
+}
+.auth-form .password-toggle svg{width:23px;height:23px;stroke:#fff!important;fill:none!important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.auth-form .password-toggle:hover{background:transparent!important;opacity:.78}
