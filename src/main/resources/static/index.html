@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shastra — Student AI</title><link rel="stylesheet" href="/style.css">
+<title>Shastra — Student AI</title><link rel="stylesheet" href="/style.css?v=sidebar2">
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -38,10 +38,8 @@
     <div class="history-heading">Recent chats</div>
     <nav id="chatHistory" class="chat-history" aria-label="Chat history"></nav>
     <button id="newBranch" class="secondary">↳ New branch chat</button>
-    <div class="account-box"><span id="accountName"></span><button id="logoutButton" class="secondary" type="button">Log out</button></div>
-    <a class="side-link" href="#coding">⌘ Coding practice</a>
-    <a class="side-link" href="#feedback">✎ Feedback</a>
-    <p class="tiny">Your chat list is saved in this browser. Conversations are stored in your database.</p>
+    <p class="tiny sidebar-note">Your conversations are stored in your database.</p>
+    <div class="account-box"><span class="account-label">CURRENT ACCOUNT</span><strong id="accountName"></strong><button id="logoutButton" class="secondary" type="button">Log out</button></div>
   </aside>
   <main>
     <header><div><span class="eyebrow">STUDENT AI ASSISTANT</span><h1>What can I help you with?</h1></div><div class="header-actions"><span class="status">● Demo ready</span><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme">☀️ Light</button></div></header>
@@ -51,5 +49,5 @@
     <p class="tiny safety">Health answers are general information, not a diagnosis or a substitute for a qualified professional.</p>
   </main>
 </div>
-<script src="/app.js"></script>
+<script src="/app.js?v=sidebar2"></script>
 </body></html>
