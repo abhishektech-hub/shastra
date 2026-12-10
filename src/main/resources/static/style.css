@@ -78,3 +78,62 @@ aside .account-box .secondary{margin:0;width:100%}
 .composer .attach-wrap .attach-photo::first-letter{line-height:1}
 .remember-option{display:flex!important;flex-direction:row;align-items:center;gap:9px;font-size:13px!important;color:var(--soft)}
 .remember-option input{width:16px!important;height:16px;accent-color:var(--accent);margin:0}
+/* Precise alignment for remember-me checkbox and label */
+.auth-form .remember-option{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:9px!important;
+  width:100%;
+  margin:0;
+  padding:2px 0;
+  text-align:left;
+  line-height:20px;
+}
+.auth-form .remember-option input[type="checkbox"]{
+  appearance:auto;
+  -webkit-appearance:checkbox;
+  display:block;
+  flex:0 0 16px;
+  width:16px!important;
+  min-width:16px;
+  height:16px;
+  margin:0!important;
+  padding:0!important;
+  vertical-align:middle;
+}
+.auth-form .remember-option span{display:block;flex:1;line-height:20px}
+/* Draw the plus with centered strokes instead of a font glyph */
+.composer .attach-wrap{
+  width:42px;height:42px;flex:0 0 42px;
+  display:flex;align-items:center;justify-content:center;
+}
+.composer .attach-wrap .attach-photo{
+  position:relative;
+  display:block;
+  box-sizing:border-box;
+  width:42px;height:42px;min-width:42px;min-height:42px;
+  flex:0 0 42px;
+  padding:0!important;margin:0!important;
+  border:1px solid var(--border-strong);
+  border-radius:50%;
+  line-height:0!important;
+  font-size:0!important;
+}
+.composer .attach-wrap .attach-photo::before,
+.composer .attach-wrap .attach-photo::after{
+  content:"";
+  position:absolute;
+  left:50%;top:50%;
+  display:block;
+  background:currentColor;
+  border-radius:2px;
+  transform:translate(-50%,-50%);
+}
+.composer .attach-wrap .attach-photo::before{width:16px;height:2px}
+.composer .attach-wrap .attach-photo::after{width:2px;height:16px}
+@media(max-width:480px){
+  .composer .attach-wrap{width:38px;height:38px;flex-basis:38px}
+  .composer .attach-wrap .attach-photo{width:38px;height:38px;min-width:38px;min-height:38px;flex-basis:38px}
+}
