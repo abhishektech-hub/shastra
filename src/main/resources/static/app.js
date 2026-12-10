@@ -81,20 +81,23 @@ function rememberChat(id, title) {
   renderChatList();
 }
 
-function appendInlineMarkdown(parent, text) {
-  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__)/g;
+function appendInlineMarkdown(parent, value) {
+  const text = String(value || '');
+  const pattern = /`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*/g;
   let cursor = 0;
   for (const match of text.matchAll(pattern)) {
     if (match.index > cursor) parent.appendChild(document.createTextNode(text.slice(cursor, match.index)));
-    const token = match[0];
-    const node = document.createElement(token.startsWith('`') ? 'code' :
-      (token.startsWith('**') || token.startsWith('__') ? 'strong' : 'em'));
-    node.textContent = token.startsWith('`') ? token.slice(1, -1) : token.slice(2, -2);
-    if (token.startsWith('*') && !token.startsWith('**')) node.textContent = token.slice(1, -1);
+    const isCode = match[1] !== undefined;
+    const node = document.createElement(isCode ? 'code' : (match[2] !== undefined || match[3] !== undefined ? 'strong' : 'em'));
+    node.textContent = isCode ? match[1] : (match[2] ?? match[3] ?? match[4]);
     parent.appendChild(node);
-    cursor = match.index + token.length;
+    cursor = match.index + match[0].length;
   }
   if (cursor < text.length) parent.appendChild(document.createTextNode(text.slice(cursor)));
+}
+
+function cleanHeadingText(value) {
+  return String(value || '').replace(/#{1,6}\s*/g, '').replace(/\*\*|__|\*|_/g, '').trim();
 }
 
 function renderAssistantMarkdown(container, markdown) {
@@ -124,14 +127,16 @@ function renderAssistantMarkdown(container, markdown) {
     if (codeBlock) { codeLines.push(line); continue; }
     if (!line.trim()) { closeList(); continue; }
 
-    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    const heading = line.match(/^(#{1,6})\s+(.+)$/);
+    const boldLine = line.match(/^\s*\*\*(.+)\*\*\s*$/);
     const bullet = line.match(/^\s*[-*•]\s+(.+)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
-    if (heading) {
+    if (heading || boldLine) {
       closeList();
-      const h = document.createElement(heading[1].length === 2 ? 'em' : 'strong');
-      h.className = heading[1].length === 2 ? 'answer-subheading' : 'answer-heading';
-      appendInlineMarkdown(h, heading[2].replace(/\s*#+\s*$/, ''));
+      const isSubheading = heading && heading[1].length === 2;
+      const h = document.createElement(isSubheading ? 'em' : 'strong');
+      h.className = isSubheading ? 'answer-subheading' : 'answer-heading';
+      h.textContent = cleanHeadingText(heading ? heading[2] : boldLine[1]);
       container.appendChild(h);
     } else if (bullet || numbered) {
       const type = bullet ? 'ul' : 'ol';
@@ -160,17 +165,29 @@ function addCopyButton(container, text) {
   const button = document.createElement('button');
   button.className = 'copy-answer';
   button.type = 'button';
-  button.textContent = '▢';
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>';
   button.title = 'Copy answer';
   button.setAttribute('aria-label', 'Copy answer');
   button.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(String(text || ''));
-      button.textContent = '✓';
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(String(text || ''));
+      } else {
+        const area = document.createElement('textarea');
+        area.value = String(text || '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        const copied = document.execCommand('copy');
+        area.remove();
+        if (!copied) throw new Error('Copy failed');
+      }
+      button.innerHTML = '✓';
       button.title = 'Copied';
       button.setAttribute('aria-label', 'Copied');
       setTimeout(() => {
-        button.textContent = '▢';
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>';
         button.title = 'Copy answer';
         button.setAttribute('aria-label', 'Copy answer');
       }, 1600);
@@ -410,7 +427,9 @@ document.querySelectorAll('.password-toggle').forEach(button => {
     const input = document.getElementById(button.dataset.passwordTarget);
     const showing = input.type === 'password';
     input.type = showing ? 'text' : 'password';
-    button.textContent = showing ? '⊘' : '◉';
+    button.innerHTML = showing
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.2-2.3 3.2"></path><path d="M6.2 6.2C3.9 7.7 2.8 10 2.5 12c1 2.5 4.5 7 9.5 7 1.1 0 2.1-.2 3-.6"></path></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
     button.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
     button.title = showing ? 'Hide password' : 'Show password';
   });
