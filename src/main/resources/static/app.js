@@ -1,6 +1,58 @@
 const messages = document.getElementById('messages');
+const chatHistory = document.getElementById('chatHistory');
+const CHAT_LIST_KEY = 'shastraChatList';
 let lastQuestion = '', lastAnswer = '', branchId = 'main';
-let conversationId = localStorage.getItem('shastraConversationId') || '';
+let conversationId = '';
+
+function getChats() {
+  try {
+    const chats = JSON.parse(localStorage.getItem(CHAT_LIST_KEY) || '[]');
+    return Array.isArray(chats) ? chats : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveChats(chats) {
+  localStorage.setItem(CHAT_LIST_KEY, JSON.stringify(chats));
+}
+
+function renderChatList() {
+  const chats = getChats().sort((a, b) => b.updatedAt - a.updatedAt);
+  chatHistory.innerHTML = '';
+  if (!chats.length) {
+    const empty = document.createElement('p');
+    empty.className = 'history-empty';
+    empty.textContent = 'Your conversations will appear here.';
+    chatHistory.appendChild(empty);
+    return;
+  }
+
+  chats.forEach(chat => {
+    const button = document.createElement('button');
+    button.className = 'history-item' + (chat.id === conversationId ? ' active' : '');
+    button.textContent = chat.title || 'New conversation';
+    button.title = chat.title || 'New conversation';
+    button.addEventListener('click', () => openChat(chat.id));
+    chatHistory.appendChild(button);
+  });
+}
+
+function rememberChat(id, title) {
+  if (!id) return;
+  const chats = getChats();
+  const existing = chats.find(chat => chat.id === id);
+  if (existing) {
+    existing.updatedAt = Date.now();
+    if ((!existing.title || existing.title === 'Previous chat') && title) {
+      existing.title = title.slice(0, 42);
+    }
+  } else {
+    chats.push({id, title: (title || 'New conversation').slice(0, 42), updatedAt: Date.now()});
+  }
+  saveChats(chats);
+  renderChatList();
+}
 
 function addBubble(text, who) {
   const el = document.createElement('div');
@@ -10,23 +62,49 @@ function addBubble(text, who) {
   messages.scrollTop = messages.scrollHeight;
 }
 
-async function loadHistory() {
-  if (!conversationId) return;
+function showWelcome() {
+  messages.innerHTML = '<div class="welcome"><div class="welcome-icon">✦</div><h2>New chat</h2><p>Hi! I\'m Shastra. What would you like to explore today?</p></div>';
+}
+
+async function openChat(id) {
+  conversationId = id;
+  branchId = 'main';
+  lastQuestion = '';
+  lastAnswer = '';
+  messages.innerHTML = '<div class="loading-history">Loading conversation…</div>';
+  renderChatList();
   try {
-    const response = await fetch('/api/history/' + encodeURIComponent(conversationId));
+    const response = await fetch('/api/history/' + encodeURIComponent(id));
     if (!response.ok) throw new Error('History request failed');
     const data = await response.json();
     messages.innerHTML = '';
     data.messages.forEach(message => {
       addBubble(message.content, message.role === 'user' ? 'user' : 'bot');
+      if (message.role === 'user') lastQuestion = message.content;
+      if (message.role === 'assistant') lastAnswer = message.content;
     });
+    if (!data.messages.length) showWelcome();
   } catch (error) {
+    messages.innerHTML = '';
+    addBubble('Could not load this conversation. Please try again.', 'bot');
     console.error('Could not load chat history:', error);
   }
 }
 
+function startNewChat() {
+  conversationId = '';
+  branchId = 'main';
+  lastQuestion = '';
+  lastAnswer = '';
+  showWelcome();
+  renderChatList();
+  document.getElementById('message').focus();
+}
+
 async function ask(text) {
   lastQuestion = text;
+  const welcome = messages.querySelector('.welcome');
+  if (welcome) welcome.remove();
   addBubble(text, 'user');
   const wait = document.createElement('div');
   wait.className = 'bubble bot';
@@ -42,11 +120,13 @@ async function ask(text) {
     const data = await response.json();
     lastAnswer = data.answer || 'No answer returned.';
     conversationId = data.conversationId;
-    localStorage.setItem('shastraConversationId', conversationId);
+    rememberChat(conversationId, text);
     wait.textContent = lastAnswer;
   } catch (error) {
-    wait.textContent = 'Could not connect to the backend or database. Check the Spring Boot app and MySQL settings.';
+    wait.textContent = 'Could not connect to the backend or database. Please try again.';
+    console.error('Chat request failed:', error);
   }
+  messages.scrollTop = messages.scrollHeight;
 }
 
 document.getElementById('chatForm').addEventListener('submit', event => {
@@ -63,20 +143,11 @@ document.querySelectorAll('.chips button').forEach(button =>
   button.addEventListener('click', () => ask(button.textContent))
 );
 
-document.getElementById('newChat').addEventListener('click', () => {
-  messages.innerHTML = '';
-  conversationId = '';
-  branchId = 'main';
-  localStorage.removeItem('shastraConversationId');
-  addBubble('New chat started. What would you like to explore?', 'bot');
-});
+document.getElementById('newChat').addEventListener('click', startNewChat);
 
 document.getElementById('newBranch').addEventListener('click', () => {
-  messages.innerHTML = '';
-  conversationId = '';
+  startNewChat();
   branchId = 'branch-' + Date.now();
-  localStorage.removeItem('shastraConversationId');
-  addBubble('A separate branch chat has started.', 'bot');
 });
 
 document.getElementById('codingPrompt').addEventListener('click', () => {
@@ -109,4 +180,11 @@ document.getElementById('feedbackForm').addEventListener('submit', async event =
   }
 });
 
-loadHistory();
+// Keep the previous conversation available in the sidebar, but always open a fresh chat.
+const previousConversation = localStorage.getItem('shastraConversationId');
+if (previousConversation) {
+  rememberChat(previousConversation, 'Previous chat');
+  localStorage.removeItem('shastraConversationId');
+}
+renderChatList();
+startNewChat();
