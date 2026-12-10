@@ -59,3 +59,22 @@ aside .account-box .secondary{margin:0;width:100%}
   aside .account-box{position:static;width:auto;margin-top:10px;padding:14px 0 0;background:transparent;box-shadow:none}
   .attach-menu{bottom:50px}
 }
+/* Final account panel placement: visible above the lower sidebar edge */
+@media(min-width:681px){
+  .layout aside{padding-bottom:178px}
+  aside .account-box{bottom:12px;padding:12px 16px 14px;gap:6px}
+  aside .account-label{font-size:9px}
+  aside #accountName{font-size:13px;line-height:1.25}
+  aside .account-email{display:block;font-size:11px;line-height:1.25;color:var(--muted);overflow-wrap:anywhere}
+  aside .account-box .secondary{padding:9px 10px}
+}
+@media(max-width:680px){
+  aside .account-box{margin-top:12px;padding-top:10px}
+  aside .account-email{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+}
+/* Center plus perfectly inside its round button */
+.composer .attach-wrap{width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center}
+.composer .attach-wrap .attach-photo{width:42px;height:42px;min-width:42px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;line-height:1;font-size:25px;text-align:center;border-radius:50%}
+.composer .attach-wrap .attach-photo::first-letter{line-height:1}
+.remember-option{display:flex!important;flex-direction:row;align-items:center;gap:9px;font-size:13px!important;color:var(--soft)}
+.remember-option input{width:16px!important;height:16px;accent-color:var(--accent);margin:0}
