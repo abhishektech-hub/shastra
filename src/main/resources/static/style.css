@@ -37,3 +37,25 @@ aside .account-box .secondary{margin:0;width:100%}
 .photo-preview span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .photo-preview button{width:25px;height:25px;border:0;border-radius:50%;background:var(--surface-hover);color:var(--text);font-size:18px;cursor:pointer}
 @media(max-width:480px){.composer{gap:7px;padding:8px}.composer .attach-photo{width:38px;height:38px;flex-basis:38px}.composer button[type="submit"]{padding:10px 12px}}
+/* Keep the account panel pinned and visible while the sidebar scrolls */
+@media(min-width:681px){
+  .layout aside{position:sticky;top:0;height:100vh;overflow-y:auto;padding-bottom:150px}
+  aside .account-box{position:fixed;left:0;bottom:0;width:260px;margin:0;padding:14px 18px 18px;background:var(--sidebar);border-top:1px solid var(--border);box-shadow:0 -12px 24px rgba(0,0,0,.28);z-index:20}
+}
+/* Attachment menu */
+.attach-wrap{position:relative;flex:0 0 42px}
+.composer .attach-wrap .attach-photo{width:42px;height:42px}
+.attach-menu{position:absolute;left:0;bottom:52px;z-index:50;min-width:205px;padding:6px;border:1px solid var(--border-strong);border-radius:14px;background:var(--panel);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+.attach-menu[hidden]{display:none}
+.attach-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:9px;background:transparent;color:var(--text);text-align:left;font:inherit;font-size:13px;cursor:pointer}
+.attach-menu button:hover{background:var(--surface-hover)}
+/* Keep the Send action on the far right of the composer */
+.composer{display:flex;flex-direction:row;align-items:flex-end}
+.composer-main{flex:1 1 auto;width:0;min-width:0}
+.composer button[type="submit"]{flex:0 0 auto;margin-left:auto;align-self:flex-end;white-space:nowrap}
+.composer .attach-wrap{align-self:flex-end}
+@media(max-width:680px){
+  .layout aside{position:static;height:auto;overflow:visible;padding-bottom:16px}
+  aside .account-box{position:static;width:auto;margin-top:10px;padding:14px 0 0;background:transparent;box-shadow:none}
+  .attach-menu{bottom:50px}
+}
