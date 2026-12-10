@@ -57,6 +57,7 @@ public class AuthController {
         HttpSession session = replaceSession(servletRequest);
         session.setAttribute("userId", userId);
         session.setAttribute("userName", name);
+        session.setAttribute("userEmail", email);
         return Map.of("id", userId, "name", name, "email", email);
     }
 
@@ -84,9 +85,10 @@ public class AuthController {
         HttpSession session = replaceSession(servletRequest);
         session.setAttribute("userId", user.id());
         session.setAttribute("userName", user.name());
+        session.setAttribute("userEmail", user.email());
         if (Boolean.TRUE.equals(request.rememberMe())) {
             session.setMaxInactiveInterval(60 * 60 * 24 * 30);
-            servletResponse.addHeader("Set-Cookie",
+            servletResponse.setHeader("Set-Cookie",
                     "JSESSIONID=" + session.getId()
                     + "; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax");
         }
@@ -101,7 +103,8 @@ public class AuthController {
         }
         return Map.of(
                 "id", userId,
-                "name", session.getAttribute("userName")
+                "name", session.getAttribute("userName"),
+            "email", session.getAttribute("userEmail")
         );
     }
 
