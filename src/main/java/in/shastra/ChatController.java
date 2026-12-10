@@ -96,13 +96,15 @@ public class ChatController {
     @PostMapping("/feedback")
     public Map<String, String> feedback(@RequestBody FeedbackRequest request, HttpSession session) {
         Long userId = requireUser(session);
-        if (request.conversationId() == null || !ownsConversation(request.conversationId(), userId)) {
+        if (request.conversationId() != null && !request.conversationId().isBlank()
+                && !ownsConversation(request.conversationId(), userId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found.");
         }
         jdbcTemplate.update(
                 "INSERT INTO feedback (conversation_id, rating, comment, question, answer) " +
                 "VALUES (?, ?, ?, ?, ?)",
-                request.conversationId(), request.rating(), request.comment(),
+                request.conversationId() == null || request.conversationId().isBlank() ? null : request.conversationId(),
+                request.rating(), request.comment(),
                 request.question(), request.answer()
         );
         return Map.of("status", "received", "message", "Thanks for helping improve Shastra!");
