@@ -20,6 +20,7 @@ themeToggle.addEventListener('click', () => {
 });
 let lastQuestion = '', lastAnswer = '', branchId = 'main';
 let conversationId = '';
+let selectedPhoto = null;
 
 function getChats() {
   try {
@@ -127,11 +128,11 @@ function startNewChat() {
   document.getElementById('message').focus();
 }
 
-async function ask(text) {
+async function ask(text, photo = null) {
   lastQuestion = text;
   const welcome = messages.querySelector('.welcome');
   if (welcome) welcome.remove();
-  addBubble(text, 'user');
+  addBubble(text + (photo ? '\\n[Photo attached: ' + photo.name + ']' : ''), 'user');
   const wait = document.createElement('div');
   wait.className = 'bubble bot';
   wait.textContent = 'Thinking…';
@@ -140,7 +141,13 @@ async function ask(text) {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({message: text, branchId, conversationId})
+      body: JSON.stringify({
+        message: text,
+        branchId,
+        conversationId,
+        imageData: photo ? await imageAsDataUrl(photo) : null,
+        imageMimeType: photo ? photo.type : null
+      })
     });
     if (!response.ok) throw new Error('Chat request failed');
     const data = await response.json();
@@ -155,13 +162,58 @@ async function ask(text) {
   messages.scrollTop = messages.scrollHeight;
 }
 
+const photoInput = document.getElementById('photoInput');
+const photoPreview = document.getElementById('photoPreview');
+const photoPreviewImage = document.getElementById('photoPreviewImage');
+const photoFileName = document.getElementById('photoFileName');
+
+document.getElementById('attachPhoto').addEventListener('click', () => photoInput.click());
+photoInput.addEventListener('change', () => {
+  const file = photoInput.files && photoInput.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    alert('Please choose an image file.');
+    photoInput.value = '';
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    alert('Please choose an image smaller than 5 MB.');
+    photoInput.value = '';
+    return;
+  }
+  selectedPhoto = file;
+  photoPreviewImage.src = URL.createObjectURL(file);
+  photoFileName.textContent = file.name;
+  photoPreview.hidden = false;
+});
+document.getElementById('removePhoto').addEventListener('click', () => {
+  selectedPhoto = null;
+  photoInput.value = '';
+  photoPreviewImage.removeAttribute('src');
+  photoPreview.hidden = true;
+});
+
+async function imageAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Could not read selected image.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 document.getElementById('chatForm').addEventListener('submit', event => {
   event.preventDefault();
   const input = document.getElementById('message');
   const text = input.value.trim();
-  if (text) {
+  if (text || selectedPhoto) {
     input.value = '';
-    ask(text);
+    const photo = selectedPhoto;
+    selectedPhoto = null;
+    photoInput.value = '';
+    photoPreviewImage.removeAttribute('src');
+    photoPreview.hidden = true;
+    ask(text || 'Please describe this image.', photo);
   }
 });
 
