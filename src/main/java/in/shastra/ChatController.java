@@ -4,8 +4,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
@@ -20,7 +23,8 @@ public class ChatController {
     }
 
     @PostMapping("/chat")
-    public Map<String, String> chat(@RequestBody ChatRequest request) {
+    public Map<String, String> chat(@RequestBody ChatRequest request, HttpSession session) {
+        Long userId = requireUser(session);
         if (request.message() == null || request.message().isBlank()) {
             throw new IllegalArgumentException("Message cannot be empty.");
         }
@@ -33,17 +37,12 @@ public class ChatController {
                     conversationId,
                     request.branchId() == null || request.branchId().isBlank() ? "main" : request.branchId()
             );
-        } else {
-            Integer exists = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM conversations WHERE id = ?", Integer.class, conversationId
+            jdbcTemplate.update(
+                    "INSERT INTO conversation_owners (conversation_id, user_id) VALUES (?, ?)",
+                    conversationId, userId
             );
-            if (exists == null || exists == 0) {
-                jdbcTemplate.update(
-                        "INSERT INTO conversations (id, branch_id) VALUES (?, ?)",
-                        conversationId,
-                        request.branchId() == null || request.branchId().isBlank() ? "main" : request.branchId()
-                );
-            }
+        } else if (!ownsConversation(conversationId, userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This conversation does not belong to your account.");
         }
 
         jdbcTemplate.update(
@@ -62,7 +61,11 @@ public class ChatController {
     }
 
     @GetMapping("/history/{conversationId}")
-    public Map<String, Object> history(@PathVariable String conversationId) {
+    public Map<String, Object> history(@PathVariable String conversationId, HttpSession session) {
+        Long userId = requireUser(session);
+        if (!ownsConversation(conversationId, userId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found.");
+        }
         List<Map<String, Object>> messages = jdbcTemplate.queryForList(
                 "SELECT role, content, created_at FROM chat_messages " +
                 "WHERE conversation_id = ? ORDER BY id ASC",
@@ -72,7 +75,11 @@ public class ChatController {
     }
 
     @PostMapping("/feedback")
-    public Map<String, String> feedback(@RequestBody FeedbackRequest request) {
+    public Map<String, String> feedback(@RequestBody FeedbackRequest request, HttpSession session) {
+        Long userId = requireUser(session);
+        if (request.conversationId() == null || !ownsConversation(request.conversationId(), userId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found.");
+        }
         jdbcTemplate.update(
                 "INSERT INTO feedback (conversation_id, rating, comment, question, answer) " +
                 "VALUES (?, ?, ?, ?, ?)",
@@ -80,6 +87,22 @@ public class ChatController {
                 request.question(), request.answer()
         );
         return Map.of("status", "received", "message", "Thanks for helping improve Shastra!");
+    }
+
+    private Long requireUser(HttpSession session) {
+        Long userId = AuthController.currentUserId(session);
+        if (userId == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Please log in.");
+        }
+        return userId;
+    }
+
+    private boolean ownsConversation(String conversationId, Long userId) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM conversation_owners WHERE conversation_id = ? AND user_id = ?",
+                Integer.class, conversationId, userId
+        );
+        return count != null && count > 0;
     }
 
     public record ChatRequest(String message, String branchId, String conversationId) {}
