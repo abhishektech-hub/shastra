@@ -204,3 +204,16 @@ aside #coding{margin-top:14px}
 .auth-form .password-field .password-toggle .eye-icon{display:block!important;width:21px!important;height:21px!important;fill:none!important;stroke:#fff!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;opacity:1!important}
 .auth-form .password-field .password-toggle:hover{background:#ffffff18!important}
 html[data-theme="light"] .auth-form .password-field .password-toggle{color:#fff!important}
+
+/* Recent chat list: fixed five-row viewport; all conversations remain in the DOM */
+.layout aside .history-header{flex:0 0 auto;margin:14px 4px 8px}
+.layout aside #chatHistory.chat-history{
+  display:flex!important;flex-direction:column!important;flex:0 0 202px!important;
+  height:202px!important;min-height:202px!important;max-height:202px!important;
+  overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+  scrollbar-width:thin;gap:3px;padding-right:3px;
+}
+.layout aside #chatHistory .history-item{flex:0 0 37px!important;height:37px!important;min-height:37px!important;max-height:37px!important}
+@media(max-width:680px){
+  .layout aside #chatHistory.chat-history{flex-basis:202px!important;height:202px!important;min-height:202px!important;max-height:202px!important;overflow-y:auto!important}
+}
