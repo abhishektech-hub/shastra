@@ -191,3 +191,8 @@ aside #coding{margin-top:14px}
 }
 .auth-form .password-toggle svg{width:23px;height:23px;stroke:#fff!important;fill:none!important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .auth-form .password-toggle:hover{background:transparent!important;opacity:.78}
+
+/* Keep five recent-chat rows visible while retaining scrollable full history */
+.chat-history{max-height:220px;overflow-y:auto;overflow-x:hidden;flex:0 0 auto;scrollbar-width:thin}
+.chat-history .history-item{min-height:38px;height:38px;padding:8px 10px}
+@media(max-width:680px){.chat-history{max-height:220px;overflow-y:auto}}
