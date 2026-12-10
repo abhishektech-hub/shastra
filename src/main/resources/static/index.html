@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shastra — Student AI</title><link rel="stylesheet" href="/style.css?v=sidebar2">
+<title>Shastra — Student AI</title><link rel="stylesheet" href="/style.css?v=photo1">
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -45,9 +45,17 @@
     <header><div><span class="eyebrow">STUDENT AI ASSISTANT</span><h1>What can I help you with?</h1></div><div class="header-actions"><span class="status">● Demo ready</span><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to light theme">☀️ Light</button></div></header>
     <div class="chips"><button>Explain a Java concept</button><button>Study plan</button><button>Healthy eating basics</button></div>
     <section id="messages" class="messages"><div class="welcome"><div class="welcome-icon">✦</div><h2>New chat</h2><p>Hi! I'm Shastra. What would you like to explore today?</p></div></section>
-    <form id="chatForm" class="composer"><textarea id="message" rows="2" placeholder="Ask Shastra anything..." required></textarea><button type="submit">Send ↑</button></form>
+    <form id="chatForm" class="composer">
+      <input id="photoInput" type="file" accept="image/*" hidden>
+      <button id="attachPhoto" class="attach-photo" type="button" aria-label="Add photo" title="Add photo">＋</button>
+      <div class="composer-main">
+        <div id="photoPreview" class="photo-preview" hidden><img id="photoPreviewImage" alt="Selected photo preview"><span id="photoFileName"></span><button id="removePhoto" type="button" aria-label="Remove photo">×</button></div>
+        <textarea id="message" rows="2" placeholder="Ask Shastra anything..." required></textarea>
+      </div>
+      <button type="submit">Send ↑</button>
+    </form>
     <p class="tiny safety">Health answers are general information, not a diagnosis or a substitute for a qualified professional.</p>
   </main>
 </div>
-<script src="/app.js?v=sidebar2"></script>
+<script src="/app.js?v=photo1"></script>
 </body></html>
