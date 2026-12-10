@@ -352,7 +352,8 @@ document.getElementById('loginForm').addEventListener('submit', event => {
   event.preventDefault();
   submitAuth('login', {
     email: document.getElementById('loginEmail').value,
-    password: document.getElementById('loginPassword').value
+    password: document.getElementById('loginPassword').value,
+    rememberMe: document.getElementById('rememberMe').checked
   });
 });
 document.getElementById('signupForm').addEventListener('submit', event => {
