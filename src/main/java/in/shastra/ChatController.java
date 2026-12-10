@@ -60,6 +60,25 @@ public class ChatController {
         return Map.of("answer", answer, "conversationId", conversationId);
     }
 
+    @GetMapping("/conversations")
+    public List<Map<String, Object>> conversations(HttpSession session) {
+        Long userId = requireUser(session);
+        return jdbcTemplate.queryForList(
+                "SELECT c.id, " +
+                "COALESCE((SELECT LEFT(m.content, 42) FROM chat_messages m " +
+                "WHERE m.conversation_id = c.id AND m.role = 'user' ORDER BY m.id ASC LIMIT 1), " +
+                "'New conversation') AS title, " +
+                "UNIX_TIMESTAMP(COALESCE(MAX(m.created_at), c.created_at)) * 1000 AS updatedAt " +
+                "FROM conversations c " +
+                "JOIN conversation_owners o ON o.conversation_id = c.id " +
+                "LEFT JOIN chat_messages m ON m.conversation_id = c.id " +
+                "WHERE o.user_id = ? " +
+                "GROUP BY c.id, c.created_at " +
+                "ORDER BY MAX(m.created_at) DESC, c.created_at DESC",
+                userId
+        );
+    }
+
     @GetMapping("/history/{conversationId}")
     public Map<String, Object> history(@PathVariable String conversationId, HttpSession session) {
         Long userId = requireUser(session);
