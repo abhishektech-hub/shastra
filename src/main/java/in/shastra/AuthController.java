@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -61,7 +62,8 @@ public class AuthController {
 
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody AuthRequest request,
-                                     HttpServletRequest servletRequest) {
+                                     HttpServletRequest servletRequest,
+                                     HttpServletResponse servletResponse) {
         String email = request.email() == null ? "" : request.email().trim().toLowerCase();
         String password = request.password() == null ? "" : request.password();
 
@@ -82,6 +84,12 @@ public class AuthController {
         HttpSession session = replaceSession(servletRequest);
         session.setAttribute("userId", user.id());
         session.setAttribute("userName", user.name());
+        if (Boolean.TRUE.equals(request.rememberMe())) {
+            session.setMaxInactiveInterval(60 * 60 * 24 * 30);
+            servletResponse.addHeader("Set-Cookie",
+                    "JSESSIONID=" + session.getId()
+                    + "; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax");
+        }
         return Map.of("id", user.id(), "name", user.name(), "email", user.email());
     }
 
@@ -114,6 +122,6 @@ public class AuthController {
         return request.getSession(true);
     }
 
-    public record AuthRequest(String name, String email, String password) {}
+    public record AuthRequest(String name, String email, String password, Boolean rememberMe) {}
     private record UserRow(Long id, String name, String email, String passwordHash) {}
 }
