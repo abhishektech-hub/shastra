@@ -154,3 +154,22 @@ aside .account-box .secondary{margin:0;width:100%}
 .bubble.bot p{margin:7px 0}
 .bubble.bot ul,.bubble.bot ol{padding-left:22px;margin:7px 0}
 .bubble.bot pre{max-width:100%;overflow-x:auto;padding:12px;border-radius:10px;background:var(--page);border:1px solid var(--border)}
+
+
+/* High-contrast white eye control */
+.auth-form .password-toggle{color:#fff!important;background:transparent!important;display:grid;place-items:center}
+.auth-form .password-toggle svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.auth-form .password-toggle:hover{background:#ffffff18!important;color:#fff!important}
+/* Visible copy icon */
+.copy-answer{color:var(--text);background:var(--surface);z-index:2}
+.copy-answer svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Make main headings bold and high-contrast; subheadings italic */
+.answer-heading{font-weight:800;color:var(--text);font-style:normal}
+.answer-subheading{font-weight:600;font-style:italic;color:var(--text)}
+/* Feedback is placed at the bottom of the sidebar content */
+aside #feedback{order:10;margin-top:auto}
+aside .sidebar-note{order:11;margin-top:10px!important;padding-top:0!important}
+aside .account-box{order:12}
+@media(min-width:681px){
+ aside #feedback{margin-bottom:12px}
+}
