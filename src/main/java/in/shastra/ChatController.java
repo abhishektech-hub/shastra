@@ -50,7 +50,7 @@ public class ChatController {
                 conversationId, request.message()
         );
 
-        String answer = aiService.reply(request.message());
+        String answer = aiService.reply(request.message(), request.imageData(), request.imageMimeType());
 
         jdbcTemplate.update(
                 "INSERT INTO chat_messages (conversation_id, role, content) VALUES (?, 'assistant', ?)",
@@ -124,7 +124,7 @@ public class ChatController {
         return count != null && count > 0;
     }
 
-    public record ChatRequest(String message, String branchId, String conversationId) {}
+    public record ChatRequest(String message, String branchId, String conversationId, String imageData, String imageMimeType) {}
     public record FeedbackRequest(
             String conversationId, String rating, String comment, String question, String answer
     ) {}
