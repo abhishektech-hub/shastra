@@ -55,7 +55,7 @@ async function renderChatList() {
     return;
   }
 
-  chats.slice(0, 5).forEach(chat => {
+  chats.forEach(chat => {
     const button = document.createElement('button');
     button.className = 'history-item' + (chat.id === conversationId ? ' active' : '');
     button.textContent = chat.title || 'New conversation';
