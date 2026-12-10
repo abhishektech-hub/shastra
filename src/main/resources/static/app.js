@@ -34,8 +34,17 @@ function saveChats(chats) {
   localStorage.setItem(chatListKey(), JSON.stringify(chats));
 }
 
-function renderChatList() {
-  const chats = getChats().sort((a, b) => b.updatedAt - a.updatedAt);
+async function renderChatList() {
+  let chats = getChats();
+  try {
+    const response = await fetch('/api/conversations');
+    if (!response.ok) throw new Error('Could not load account conversations');
+    chats = await response.json();
+    saveChats(chats);
+  } catch (error) {
+    console.error('Could not sync chat list:', error);
+  }
+  chats.sort((a, b) => b.updatedAt - a.updatedAt);
   chatHistory.innerHTML = '';
   if (!chats.length) {
     const empty = document.createElement('p');
