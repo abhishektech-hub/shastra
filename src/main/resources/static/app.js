@@ -163,13 +163,37 @@ async function ask(text, photo = null) {
 }
 
 const photoInput = document.getElementById('photoInput');
+const cameraInput = document.getElementById('cameraInput');
+const browseImageInput = document.getElementById('browseImageInput');
+const attachMenu = document.getElementById('attachMenu');
+const attachButton = document.getElementById('attachPhoto');
 const photoPreview = document.getElementById('photoPreview');
 const photoPreviewImage = document.getElementById('photoPreviewImage');
 const photoFileName = document.getElementById('photoFileName');
 
-document.getElementById('attachPhoto').addEventListener('click', () => photoInput.click());
-photoInput.addEventListener('change', () => {
-  const file = photoInput.files && photoInput.files[0];
+attachButton.addEventListener('click', event => {
+  event.stopPropagation();
+  attachMenu.hidden = !attachMenu.hidden;
+  attachButton.setAttribute('aria-expanded', String(!attachMenu.hidden));
+});
+attachMenu.addEventListener('click', event => {
+  const option = event.target.closest('[data-photo-source]');
+  if (!option) return;
+  attachMenu.hidden = true;
+  attachButton.setAttribute('aria-expanded', 'false');
+  const source = option.dataset.photoSource;
+  if (source === 'gallery') photoInput.click();
+  if (source === 'camera') cameraInput.click();
+  if (source === 'files') browseImageInput.click();
+});
+document.addEventListener('click', event => {
+  if (!event.target.closest('.attach-wrap')) {
+    attachMenu.hidden = true;
+    attachButton.setAttribute('aria-expanded', 'false');
+  }
+});
+function handlePhotoSelection(event) {
+  const file = event.target.files && event.target.files[0];
   if (!file) return;
   if (!file.type.startsWith('image/')) {
     alert('Please choose an image file.');
@@ -185,10 +209,15 @@ photoInput.addEventListener('change', () => {
   photoPreviewImage.src = URL.createObjectURL(file);
   photoFileName.textContent = file.name;
   photoPreview.hidden = false;
+}
+[photoInput, cameraInput, browseImageInput].forEach(input => {
+  input.addEventListener('change', handlePhotoSelection);
 });
 document.getElementById('removePhoto').addEventListener('click', () => {
   selectedPhoto = null;
   photoInput.value = '';
+  cameraInput.value = '';
+  browseImageInput.value = '';
   photoPreviewImage.removeAttribute('src');
   photoPreview.hidden = true;
 });
@@ -211,6 +240,8 @@ document.getElementById('chatForm').addEventListener('submit', event => {
     const photo = selectedPhoto;
     selectedPhoto = null;
     photoInput.value = '';
+    cameraInput.value = '';
+    browseImageInput.value = '';
     photoPreviewImage.removeAttribute('src');
     photoPreview.hidden = true;
     ask(text || 'Please describe this image.', photo);
