@@ -124,14 +124,14 @@ function renderAssistantMarkdown(container, markdown) {
     if (codeBlock) { codeLines.push(line); continue; }
     if (!line.trim()) { closeList(); continue; }
 
-    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
     const bullet = line.match(/^\s*[-*•]\s+(.+)$/);
     const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
     if (heading) {
       closeList();
-      const h = document.createElement('strong');
-      h.className = 'answer-heading';
-      appendInlineMarkdown(h, heading[1].replace(/\s*#+\s*$/, ''));
+      const h = document.createElement(heading[1].length === 2 ? 'em' : 'strong');
+      h.className = heading[1].length === 2 ? 'answer-subheading' : 'answer-heading';
+      appendInlineMarkdown(h, heading[2].replace(/\s*#+\s*$/, ''));
       container.appendChild(h);
     } else if (bullet || numbered) {
       const type = bullet ? 'ul' : 'ol';
@@ -156,10 +156,42 @@ function renderAssistantMarkdown(container, markdown) {
   if (codeBlock) flushCode();
 }
 
+function addCopyButton(container, text) {
+  const button = document.createElement('button');
+  button.className = 'copy-answer';
+  button.type = 'button';
+  button.textContent = '▢';
+  button.title = 'Copy answer';
+  button.setAttribute('aria-label', 'Copy answer');
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(String(text || ''));
+      button.textContent = '✓';
+      button.title = 'Copied';
+      button.setAttribute('aria-label', 'Copied');
+      setTimeout(() => {
+        button.textContent = '▢';
+        button.title = 'Copy answer';
+        button.setAttribute('aria-label', 'Copy answer');
+      }, 1600);
+    } catch (error) {
+      button.textContent = '!';
+      button.title = 'Could not copy';
+    }
+  });
+  container.appendChild(button);
+}
+
+function renderBotBubble(container, text) {
+  container.innerHTML = '';
+  renderAssistantMarkdown(container, text);
+  addCopyButton(container, text);
+}
+
 function addBubble(text, who) {
   const el = document.createElement('div');
   el.className = 'bubble ' + who;
-  if (who === 'bot') renderAssistantMarkdown(el, text);
+  if (who === 'bot') renderBotBubble(el, text);
   else el.textContent = text;
   messages.appendChild(el);
   messages.scrollTop = messages.scrollHeight;
@@ -229,7 +261,7 @@ async function ask(text, photo = null) {
     lastAnswer = data.answer || 'No answer returned.';
     conversationId = data.conversationId;
     rememberChat(conversationId, text);
-    wait.textContent = lastAnswer;
+    renderBotBubble(wait, lastAnswer);
   } catch (error) {
     wait.textContent = 'Could not connect to the backend or database. Please try again.';
     console.error('Chat request failed:', error);
@@ -371,6 +403,17 @@ document.getElementById('feedbackForm').addEventListener('submit', async event =
     document.getElementById('feedbackStatus').textContent = error.message || 'Could not save feedback.';
     console.error('Feedback request failed:', error);
   }
+});
+
+document.querySelectorAll('.password-toggle').forEach(button => {
+  button.addEventListener('click', () => {
+    const input = document.getElementById(button.dataset.passwordTarget);
+    const showing = input.type === 'password';
+    input.type = showing ? 'text' : 'password';
+    button.textContent = showing ? '⊘' : '◉';
+    button.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
+    button.title = showing ? 'Hide password' : 'Show password';
+  });
 });
 
 function showAuth() {
