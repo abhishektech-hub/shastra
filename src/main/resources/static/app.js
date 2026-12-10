@@ -313,6 +313,7 @@ function showApp(user) {
   document.getElementById('authScreen').hidden = true;
   document.getElementById('appLayout').hidden = false;
   document.getElementById('accountName').textContent = 'Signed in as ' + user.name;
+  document.getElementById('accountEmail').textContent = user.email || '';
   renderChatList();
   startNewChat();
 }
