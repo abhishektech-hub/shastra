@@ -129,33 +129,13 @@ public class AiService {
             RestClient client,
             Map<String, Object> body) {
 
-        for (int attempt = 0; attempt < 3; attempt++) {
-            try {
-                return client.post()
-                        .uri("/models/{model}:generateContent", model)
-                        .body(body)
-                        .retrieve()
-                        .body(Map.class);
-
-            } catch (RestClientResponseException ex) {
-                int status = ex.getStatusCode().value();
-                boolean temporaryError = status == 429 || status >= 500;
-
-                if (!temporaryError || attempt == 2) {
-                    throw ex;
-                }
-
-                try {
-                    Thread.sleep(1000L * (attempt + 1));
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    throw new IllegalStateException(
-                            "Gemini retry was interrupted.", interrupted);
-                }
-            }
-        }
-
-        throw new IllegalStateException("Gemini request failed after retries.");
+        // Make only one Gemini attempt. If it is temporarily unavailable,
+        // reply() immediately switches to the Groq backup provider.
+        return client.post()
+                .uri("/models/{model}:generateContent", model)
+                .body(body)
+                .retrieve()
+                .body(Map.class);
     }
 
     private String extractGeminiAnswer(Map<?, ?> response) {
