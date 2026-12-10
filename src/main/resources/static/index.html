@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shastra — Student AI</title><link rel="stylesheet" href="/style.css?v=remember4">
+<title>Shastra — Student AI</title><link rel="stylesheet" href="/style.css?v=replytools1">
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -12,7 +12,7 @@
     <p id="authSubtitle">Log in to continue to your study companion.</p>
     <form id="loginForm" class="auth-form" autocomplete="on">
       <label>Email<input id="loginEmail" name="username" type="email" autocomplete="username" required></label>
-      <label>Password<input id="loginPassword" name="password" type="password" autocomplete="current-password" required></label>
+      <label>Password<span class="password-field"><input id="loginPassword" name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-password-target="loginPassword" aria-label="Show password" title="Show password">◉</button></span></label>
       <label class="remember-option"><input id="rememberMe" type="checkbox" checked><span>Keep me signed in on this device</span></label>
       <button type="submit">Log in</button>
       <p>New to Shastra? <button type="button" id="showSignup" class="auth-switch">Create an account</button></p>
@@ -20,7 +20,7 @@
     <form id="signupForm" class="auth-form" autocomplete="on" hidden>
       <label>Your name<input id="signupName" type="text" maxlength="80" autocomplete="name" required></label>
       <label>Email<input id="signupEmail" name="email" type="email" autocomplete="email" required></label>
-      <label>Password<input id="signupPassword" name="new-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+      <label>Password<span class="password-field"><input id="signupPassword" name="new-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-target="signupPassword" aria-label="Show password" title="Show password">◉</button></span></label>
       <button type="submit">Create account</button>
       <p>Already registered? <button type="button" id="showLogin" class="auth-switch">Log in</button></p>
     </form>
@@ -67,5 +67,5 @@
     <p class="tiny safety">Health answers are general information, not a diagnosis or a substitute for a qualified professional.</p>
   </main>
 </div>
-<script src="/app.js?v=remember3"></script>
+<script src="/app.js?v=replytools1"></script>
 </body></html>
