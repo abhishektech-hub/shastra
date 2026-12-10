@@ -1,6 +1,7 @@
 const messages = document.getElementById('messages');
 const chatHistory = document.getElementById('chatHistory');
-const CHAT_LIST_KEY = 'shastraChatList';
+let currentUser = null;
+function chatListKey() { return 'shastraChatList:' + currentUser.id; }
 const THEME_KEY = 'shastraTheme';
 const themeToggle = document.getElementById('themeToggle');
 
@@ -22,7 +23,7 @@ let conversationId = '';
 
 function getChats() {
   try {
-    const chats = JSON.parse(localStorage.getItem(CHAT_LIST_KEY) || '[]');
+    const chats = JSON.parse(localStorage.getItem(chatListKey()) || '[]');
     return Array.isArray(chats) ? chats : [];
   } catch {
     return [];
@@ -30,7 +31,7 @@ function getChats() {
 }
 
 function saveChats(chats) {
-  localStorage.setItem(CHAT_LIST_KEY, JSON.stringify(chats));
+  localStorage.setItem(chatListKey(), JSON.stringify(chats));
 }
 
 function renderChatList() {
@@ -204,11 +205,86 @@ document.getElementById('feedbackForm').addEventListener('submit', async event =
   }
 });
 
-// Keep the previous conversation available in the sidebar, but always open a fresh chat.
-const previousConversation = localStorage.getItem('shastraConversationId');
-if (previousConversation) {
-  rememberChat(previousConversation, 'Previous chat');
-  localStorage.removeItem('shastraConversationId');
+function showAuth() {
+  currentUser = null;
+  document.getElementById('appLayout').hidden = true;
+  document.getElementById('authScreen').hidden = false;
+  document.getElementById('loginForm').hidden = false;
+  document.getElementById('signupForm').hidden = true;
+  document.getElementById('authTitle').textContent = 'Welcome back';
+  document.getElementById('authSubtitle').textContent = 'Log in to continue to your study companion.';
+  document.getElementById('authError').textContent = '';
 }
-renderChatList();
-startNewChat();
+
+function showApp(user) {
+  currentUser = user;
+  document.getElementById('authScreen').hidden = true;
+  document.getElementById('appLayout').hidden = false;
+  document.getElementById('accountName').textContent = 'Signed in as ' + user.name;
+  renderChatList();
+  startNewChat();
+}
+
+async function submitAuth(endpoint, payload) {
+  const error = document.getElementById('authError');
+  error.textContent = '';
+  try {
+    const response = await fetch('/api/auth/' + endpoint, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'Authentication failed.');
+    showApp(data);
+  } catch (err) {
+    error.textContent = err.message || 'Could not connect. Please try again.';
+  }
+}
+
+document.getElementById('showSignup').addEventListener('click', () => {
+  document.getElementById('loginForm').hidden = true;
+  document.getElementById('signupForm').hidden = false;
+  document.getElementById('authTitle').textContent = 'Create your account';
+  document.getElementById('authSubtitle').textContent = 'Your chats will be saved to your account.';
+  document.getElementById('authError').textContent = '';
+});
+document.getElementById('showLogin').addEventListener('click', () => {
+  document.getElementById('loginForm').hidden = false;
+  document.getElementById('signupForm').hidden = true;
+  document.getElementById('authTitle').textContent = 'Welcome back';
+  document.getElementById('authSubtitle').textContent = 'Log in to continue to your study companion.';
+  document.getElementById('authError').textContent = '';
+});
+document.getElementById('loginForm').addEventListener('submit', event => {
+  event.preventDefault();
+  submitAuth('login', {
+    email: document.getElementById('loginEmail').value,
+    password: document.getElementById('loginPassword').value
+  });
+});
+document.getElementById('signupForm').addEventListener('submit', event => {
+  event.preventDefault();
+  submitAuth('register', {
+    name: document.getElementById('signupName').value,
+    email: document.getElementById('signupEmail').value,
+    password: document.getElementById('signupPassword').value
+  });
+});
+document.getElementById('logoutButton').addEventListener('click', async () => {
+  try { await fetch('/api/auth/logout', {method: 'POST'}); } catch (error) {}
+  showAuth();
+});
+
+async function checkAuth() {
+  try {
+    const response = await fetch('/api/auth/me');
+    if (!response.ok) throw new Error('Not logged in');
+    const user = await response.json();
+    showApp(user);
+  } catch (error) {
+    showAuth();
+  }
+}
+
+checkAuth();
