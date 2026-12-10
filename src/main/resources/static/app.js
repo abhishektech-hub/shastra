@@ -81,14 +81,89 @@ function rememberChat(id, title) {
   renderChatList();
 }
 
+function appendInlineMarkdown(parent, text) {
+  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__)/g;
+  let cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > cursor) parent.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+    const token = match[0];
+    const node = document.createElement(token.startsWith('`') ? 'code' :
+      (token.startsWith('**') || token.startsWith('__') ? 'strong' : 'em'));
+    node.textContent = token.startsWith('`') ? token.slice(1, -1) : token.slice(2, -2);
+    if (token.startsWith('*') && !token.startsWith('**')) node.textContent = token.slice(1, -1);
+    parent.appendChild(node);
+    cursor = match.index + token.length;
+  }
+  if (cursor < text.length) parent.appendChild(document.createTextNode(text.slice(cursor)));
+}
+
+function renderAssistantMarkdown(container, markdown) {
+  const lines = String(markdown || '').replace(/\r/g, '').split('\n');
+  let list = null;
+  let codeBlock = null;
+  let codeLines = [];
+
+  const closeList = () => { list = null; };
+  const flushCode = () => {
+    const pre = document.createElement('pre');
+    const code = document.createElement('code');
+    code.textContent = codeLines.join('\n');
+    pre.appendChild(code);
+    container.appendChild(pre);
+    codeLines = [];
+    codeBlock = null;
+  };
+
+  for (const line of lines) {
+    if (line.trim().startsWith('```')) {
+      closeList();
+      if (codeBlock) flushCode();
+      else codeBlock = true;
+      continue;
+    }
+    if (codeBlock) { codeLines.push(line); continue; }
+    if (!line.trim()) { closeList(); continue; }
+
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const bullet = line.match(/^\s*[-*•]\s+(.+)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    if (heading) {
+      closeList();
+      const h = document.createElement('strong');
+      h.className = 'answer-heading';
+      appendInlineMarkdown(h, heading[1].replace(/\s*#+\s*$/, ''));
+      container.appendChild(h);
+    } else if (bullet || numbered) {
+      const type = bullet ? 'ul' : 'ol';
+      if (!list || list.tagName.toLowerCase() !== type) {
+        closeList();
+        list = document.createElement(type);
+        container.appendChild(list);
+      }
+      const item = document.createElement('li');
+      appendInlineMarkdown(item, (bullet || numbered)[1]);
+      list.appendChild(item);
+    } else if (/^\s*[-*_]{3,}\s*$/.test(line)) {
+      closeList();
+      container.appendChild(document.createElement('hr'));
+    } else {
+      closeList();
+      const paragraph = document.createElement('p');
+      appendInlineMarkdown(paragraph, line);
+      container.appendChild(paragraph);
+    }
+  }
+  if (codeBlock) flushCode();
+}
+
 function addBubble(text, who) {
   const el = document.createElement('div');
   el.className = 'bubble ' + who;
-  el.textContent = text;
+  if (who === 'bot') renderAssistantMarkdown(el, text);
+  else el.textContent = text;
   messages.appendChild(el);
   messages.scrollTop = messages.scrollHeight;
 }
-
 function showWelcome() {
   messages.innerHTML = '<div class="welcome"><div class="welcome-icon">✦</div><h2>New chat</h2><p>Hi! I\'m Shastra. What would you like to explore today?</p></div>';
 }
