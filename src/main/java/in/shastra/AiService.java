@@ -20,105 +20,112 @@ public class AiService {
     @Value("${ai.model:gemini-3.8-flash}")
     private String model;
 
+    @Value("${groq.api-key:}")
+    private String groqApiKey;
+
+    @Value("${groq.model:openai/gpt-oss-20b}")
+    private String groqModel;
+
+    private static final String SYSTEM_PROMPT =
+            "You are Shastra, a helpful student assistant. "
+            + "Explain study and coding topics clearly using beginner-friendly language. "
+            + "For health questions, provide general educational information only.";
+
     public String reply(String message) {
 
         if (message == null || message.isBlank()) {
             return "Please type a question first.";
         }
 
-        if (apiKey.isBlank()) {
-            return "Gemini API key is missing. Please configure AI_API_KEY.";
+        if (!apiKey.isBlank()) {
+            try {
+                RestClient geminiClient = RestClient.builder()
+                        .baseUrl(baseUrl)
+                        .defaultHeader("x-goog-api-key", apiKey)
+                        .build();
+
+                Map<String, Object> body = Map.of(
+                        "systemInstruction", Map.of(
+                                "parts", List.of(Map.of("text", SYSTEM_PROMPT))
+                        ),
+                        "contents", List.of(
+                                Map.of("parts", List.of(Map.of("text", message)))
+                        )
+                );
+
+                Map<?, ?> response = generateGeminiWithRetry(geminiClient, body);
+                String answer = extractGeminiAnswer(response);
+
+                if (answer != null && !answer.isBlank()) {
+                    return answer;
+                }
+
+                System.err.println("Gemini returned an empty answer; trying Groq backup.");
+
+            } catch (RestClientResponseException ex) {
+                int status = ex.getStatusCode().value();
+                System.err.println("Gemini API request failed with HTTP "
+                        + status + ": " + ex.getStatusText());
+
+                if (status != 429 && status < 500) {
+                    return "Gemini couldn't process the request (HTTP " + status
+                            + "). Please check the Gemini API settings.";
+                }
+
+                System.err.println("Gemini is temporarily unavailable; trying Groq backup.");
+
+            } catch (Exception ex) {
+                System.err.println("Gemini request failed: " + ex.getMessage()
+                        + ". Trying Groq backup.");
+            }
+        } else {
+            System.err.println("Gemini API key is not configured; trying Groq backup.");
+        }
+
+        if (groqApiKey.isBlank()) {
+            return "Gemini is temporarily busy and the Groq backup key is not configured.";
         }
 
         try {
-            RestClient client = RestClient.builder()
-                    .baseUrl(baseUrl)
-                    .defaultHeader("x-goog-api-key", apiKey)
+            RestClient groqClient = RestClient.builder()
+                    .baseUrl("https://api.groq.com/openai/v1")
+                    .defaultHeader("Authorization", "Bearer " + groqApiKey)
                     .build();
 
             Map<String, Object> body = Map.of(
-                    "systemInstruction", Map.of(
-                            "parts", List.of(
-                                    Map.of(
-                                            "text",
-                                            "You are Shastra, a helpful student assistant. "
-                                            + "Explain study and coding topics clearly "
-                                            + "using beginner-friendly language. "
-                                            + "For health questions, provide general "
-                                            + "educational information only."
-                                    )
-                            )
-                    ),
-                    "contents", List.of(
-                            Map.of(
-                                    "parts", List.of(
-                                            Map.of("text", message)
-                                    )
-                            )
+                    "model", groqModel,
+                    "messages", List.of(
+                            Map.of("role", "system", "content", SYSTEM_PROMPT),
+                            Map.of("role", "user", "content", message)
                     )
             );
 
-            Map<?, ?> response = generateWithRetry(client, body);
+            Map<?, ?> response = groqClient.post()
+                    .uri("/chat/completions")
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
 
-            if (response == null) {
-                return "Gemini returned an empty response. Please try again.";
+            String answer = extractGroqAnswer(response);
+
+            if (answer == null || answer.isBlank()) {
+                return "The backup AI provider returned an empty response. Please try again.";
             }
 
-            List<?> candidates =
-                    (List<?>) response.get("candidates");
-
-            if (candidates == null || candidates.isEmpty()) {
-                return "Gemini couldn't generate a response. Please try again.";
-            }
-
-            Map<?, ?> candidate =
-                    (Map<?, ?>) candidates.get(0);
-
-            Map<?, ?> responseContent =
-                    (Map<?, ?>) candidate.get("content");
-
-            List<?> parts =
-                    (List<?>) responseContent.get("parts");
-
-            StringBuilder answer = new StringBuilder();
-
-            for (Object item : parts) {
-                Map<?, ?> part = (Map<?, ?>) item;
-                Object text = part.get("text");
-
-                if (text instanceof String) {
-                    answer.append(text);
-                }
-            }
-
-            if (answer.isEmpty()) {
-                return "Gemini returned no text. Please try another question.";
-            }
-
-            return answer.toString();
+            return answer;
 
         } catch (RestClientResponseException ex) {
-            System.err.println("Gemini API request failed with HTTP "
-                    + ex.getStatusCode().value() + ": " + ex.getMessage());
-
-            if (ex.getStatusCode().value() == 503
-                    || ex.getStatusCode().value() == 429) {
-                return "Gemini is temporarily busy. Please try again in a few seconds.";
-            }
-
-            return "Gemini couldn't process the request. Please check the API settings and try again.";
+            System.err.println("Groq backup failed with HTTP "
+                    + ex.getStatusCode().value() + ": " + ex.getStatusText());
+            return "Gemini is busy and the backup AI provider is unavailable right now. Please try again shortly.";
 
         } catch (Exception ex) {
-            System.err.println(
-                    "Gemini API request failed: "
-                    + ex.getMessage()
-            );
-
-            return "I couldn't connect to Gemini. Please try again in a few seconds.";
+            System.err.println("Groq backup request failed: " + ex.getMessage());
+            return "Gemini is busy and Shastra couldn't reach its backup AI provider. Please try again shortly.";
         }
     }
 
-    private Map<?, ?> generateWithRetry(
+    private Map<?, ?> generateGeminiWithRetry(
             RestClient client,
             Map<String, Object> body) {
 
@@ -149,5 +156,58 @@ public class AiService {
         }
 
         throw new IllegalStateException("Gemini request failed after retries.");
+    }
+
+    private String extractGeminiAnswer(Map<?, ?> response) {
+        if (response == null) {
+            return null;
+        }
+
+        List<?> candidates = (List<?>) response.get("candidates");
+        if (candidates == null || candidates.isEmpty()) {
+            return null;
+        }
+
+        Map<?, ?> candidate = (Map<?, ?>) candidates.get(0);
+        Map<?, ?> content = (Map<?, ?>) candidate.get("content");
+        if (content == null) {
+            return null;
+        }
+
+        List<?> parts = (List<?>) content.get("parts");
+        if (parts == null) {
+            return null;
+        }
+
+        StringBuilder answer = new StringBuilder();
+        for (Object item : parts) {
+            if (item instanceof Map<?, ?> part) {
+                Object text = part.get("text");
+                if (text instanceof String textValue) {
+                    answer.append(textValue);
+                }
+            }
+        }
+        return answer.toString();
+    }
+
+    private String extractGroqAnswer(Map<?, ?> response) {
+        if (response == null) {
+            return null;
+        }
+
+        List<?> choices = (List<?>) response.get("choices");
+        if (choices == null || choices.isEmpty()) {
+            return null;
+        }
+
+        Map<?, ?> choice = (Map<?, ?>) choices.get(0);
+        Map<?, ?> message = (Map<?, ?>) choice.get("message");
+        if (message == null) {
+            return null;
+        }
+
+        Object content = message.get("content");
+        return content instanceof String text ? text : null;
     }
 }
