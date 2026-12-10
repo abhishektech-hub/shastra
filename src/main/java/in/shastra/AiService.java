@@ -31,7 +31,9 @@ public class AiService {
             + "Explain study and coding topics clearly using beginner-friendly language. "
             + "For health questions, provide general educational information only.";
 
-    public String reply(String message) {
+    public String reply(String message) { return reply(message, null, null); }
+
+    public String reply(String message, String imageData, String imageMimeType) {
 
         if (message == null || message.isBlank()) {
             return "Please type a question first.";
@@ -44,13 +46,20 @@ public class AiService {
                         .defaultHeader("x-goog-api-key", apiKey)
                         .build();
 
+                List<Map<String, Object>> parts = new java.util.ArrayList<>();
+                parts.add(Map.of("text", message));
+                if (imageData != null && !imageData.isBlank()) {
+                    String base64 = imageData.substring(imageData.indexOf(',') + 1);
+                    parts.add(Map.of("inlineData", Map.of(
+                            "mimeType", imageMimeType == null ? "image/jpeg" : imageMimeType,
+                            "data", base64
+                    )));
+                }
                 Map<String, Object> body = Map.of(
                         "systemInstruction", Map.of(
                                 "parts", List.of(Map.of("text", SYSTEM_PROMPT))
                         ),
-                        "contents", List.of(
-                                Map.of("parts", List.of(Map.of("text", message)))
-                        )
+                        "contents", List.of(Map.of("parts", parts))
                 );
 
                 Map<?, ?> response = generateGeminiWithRetry(geminiClient, body);
@@ -92,11 +101,21 @@ public class AiService {
                     .defaultHeader("Authorization", "Bearer " + groqApiKey)
                     .build();
 
+            Object userContent = message;
+            if (imageData != null && !imageData.isBlank()) {
+                String base64 = imageData.substring(imageData.indexOf(',') + 1);
+                userContent = List.of(
+                        Map.of("type", "text", "text", message),
+                        Map.of("type", "image_url", "image_url", Map.of(
+                                "url", "data:" + (imageMimeType == null ? "image/jpeg" : imageMimeType) + ";base64," + base64
+                        ))
+                );
+            }
             Map<String, Object> body = Map.of(
                     "model", groqModel,
                     "messages", List.of(
                             Map.of("role", "system", "content", SYSTEM_PROMPT),
-                            Map.of("role", "user", "content", message)
+                            Map.of("role", "user", "content", userContent)
                     )
             );
 
